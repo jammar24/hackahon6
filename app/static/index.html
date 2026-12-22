@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedRelay — Real-Time EN ↔ ES Medical Interpreter</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --surface: #ffffff;
+      --surface-2: #edf2f5;
+      --border: #d7e1e8;
+      --text: #0f2230;
+      --muted: #526778;
+      --primary: #0d7a73;
+      --primary-hover: #0a635d;
+      --primary-soft: #e3f4f2;
+      --accent: #2563eb;
+      --accent-soft: #e8f0fe;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --success: #15803d;
+      --shadow: 0 8px 28px rgba(15, 34, 48, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c141c;
+        --surface: #131f2a;
+        --surface-2: #1a2936;
+        --border: #263847;
+        --text: #e9f1f7;
+        --muted: #93a8ba;
+        --primary: #22b8ad;
+        --primary-hover: #1da198;
+        --primary-soft: rgba(34, 184, 173, 0.14);
+        --accent: #60a5fa;
+        --accent-soft: rgba(96, 165, 250, 0.14);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.14);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.14);
+        --success: #4ade80;
+        --shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f7f9; --surface: #ffffff; --surface-2: #edf2f5; --border: #d7e1e8;
+      --text: #0f2230; --muted: #526778; --primary: #0d7a73; --primary-hover: #0a635d;
+      --primary-soft: #e3f4f2; --accent: #2563eb; --accent-soft: #e8f0fe;
+      --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --success: #15803d; --shadow: 0 8px 28px rgba(15, 34, 48, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c141c; --surface: #131f2a; --surface-2: #1a2936; --border: #263847;
+      --text: #e9f1f7; --muted: #93a8ba; --primary: #22b8ad; --primary-hover: #1da198;
+      --primary-soft: rgba(34, 184, 173, 0.14); --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, 0.14);
+      --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.14); --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.14);
+      --success: #4ade80; --shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      box-shadow: var(--shadow);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .header-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .pill strong { color: var(--text); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: translateY(1px); }
+
+    .btn-theme {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+    }
+
+    .notice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+    }
+
+    .notice-title {
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .notice-body {
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .badge-confirm {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: transparent;
+    }
+
+    .badge-en {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: transparent;
+    }
+
+    .badge-es {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 860px) {
+      .grid {
+        grid-template-columns: 400px 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-head p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speaker-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lang-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .lang-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    .lang-chip.active-en {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .lang-chip.active-es {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .wave {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      height: 44px;
+    }
+
+    .wave span {
+      width: 5px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.55;
+      transition: height 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+
+    .speaker-status {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: transparent;
+      color: var(--danger);
+      font-weight: 600;
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .section-label span:last-child {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .dtmf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dtmf-btn {
+      background: var(--surface-2);
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .dtmf-btn:hover { border-color: var(--primary); }
+    .dtmf-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .dtmf-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); }
+    .metric-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 280px;
+    }
+
+    .empty-state {
+      border: 1px dashed var(--border);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 26px 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .turn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .turn-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .turn-orig { color: var(--muted); font-size: 12px; }
+    .turn-out { font-size: 15px; font-weight: 600; color: var(--text); }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .scenario-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .scenario-btn {
+      background: var(--surface-2);
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .scenario-btn:hover { border-color: var(--primary); }
+    .scenario-btn .tag { font-weight: 700; }
+    .scenario-btn .q { color: var(--muted); }
+
+    .custom-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    select, input[type="text"] {
+      font: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 760px) {
+      .roadmap { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .phase-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .phase-box.done { border-color: var(--primary); }
+    .phase-box .p-title { font-weight: 700; }
+    .phase-box .p-desc { color: var(--muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">MR</div>
+        <div>
+          <h1>MedRelay</h1>
+          <p class="subtitle">Real-time Spanish ↔ English phone interpreter · Pharmacy &amp; hospital speakerphone</p>
+        </div>
+      </div>
+      <div class="header-pills">
+        <span class="pill"><span class="dot" id="health-dot"></span><strong id="health-label">Preview Mode</strong></span>
+        <span class="pill">Zero audio/transcript storage</span>
+        <button class="btn-theme" id="theme-btn" type="button">Toggle Theme</button>
+      </div>
+    </header>
+
+    <section class="notice">
+      <div>
+        <div class="notice-title">AI Interpreter Notice · Aviso de intérprete de IA</div>
+        <div class="notice-body">
+          This is an AI interpreter, <strong>not a certified medical interpreter</strong>. Translate-only: never answers questions or gives advice. ·
+          Soy un intérprete de IA, <strong>no un intérprete médico certificado</strong>. Solo traduce.
+        </div>
+      </div>
+      <span class="badge" id="speed-badge">Speed: Normal</span>
+    </section>
+
+    <main class="grid">
+      <!-- Left Phone Console -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Shared Speakerphone</h2>
+            <p>Twilio ConversationRelay · Deepgram + ElevenLabs</p>
+          </div>
+          <div class="timer" id="timer">00:00</div>
+        </div>
+
+        <div class="speaker-box">
+          <div class="lang-row">
+            <span class="lang-chip" id="chip-en">EN · English</span>
+            <span style="color: var(--muted);">⇄</span>
+            <span class="lang-chip" id="chip-es">ES · Español</span>
+          </div>
+          <div class="wave" id="wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p class="speaker-status" id="speaker-status">Ready. Click Start Demo Call or pick a turn.</p>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="call-btn" type="button">Start Demo Call</button>
+          <button class="btn-secondary" id="clear-btn" type="button">Clear View</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-label">
+          <span>DTMF &amp; Voice Commands</span>
+          <span>Keypad 1 / 2</span>
+        </div>
+        <div class="dtmf-grid">
+          <button class="dtmf-btn" id="btn-repeat" type="button">
+            <div class="dtmf-key">1</div>
+            <div class="dtmf-sub">Repeat</div>
+          </button>
+          <button class="dtmf-btn" id="btn-slower" type="button">
+            <div class="dtmf-key">2</div>
+            <div class="dtmf-sub">Slower</div>
+          </button>
+          <button class="dtmf-btn" id="btn-normal" type="button">
+            <div class="dtmf-key">•</div>
+            <div class="dtmf-sub">Normal</div>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-label">
+          <span>Turn Metrics (Metadata Only)</span>
+          <span>gemini-3.5-flash-lite</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">TTFT</div>
+            <div class="metric-val" id="m-ttft">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Total</div>
+            <div class="metric-val" id="m-total">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Confirm</div>
+            <div class="metric-val" id="m-confirm">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Stream Preview -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Live Interpretation Preview</h2>
+            <p>Simulated UI only. Phase 4 connects Twilio Voice JavaScript SDK with short-lived tokens.</p>
+          </div>
+          <span class="badge" id="backend-badge">Checking /healthz…</span>
+        </div>
+
+        <div class="feed" id="feed">
+          <div class="empty-state">
+            Click a pharmacy or hospital scenario below to preview streaming EN ↔ ES translation and read-back confirmations.
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-label">
+          <span>Quick Scenarios</span>
+          <span>Doses · Allergies · Numbers</span>
+        </div>
+        <div class="scenario-grid">
+          <button class="scenario-btn" data-idx="0" type="button">
+            <span class="tag" style="color: var(--primary);">EN → ES · Dose</span>
+            <span class="q">"Take 500 mg of amoxicillin twice a day."</span>
+          </button>
+          <button class="scenario-btn" data-idx="1" type="button">
+            <span class="tag" style="color: var(--accent);">ES → EN · Allergy</span>
+            <span class="q">"Soy alérgico a la penicilina."</span>
+          </button>
+          <button class="scenario-btn" data-idx="2" type="button">
+            <span class="tag" style="color: var(--primary);">EN → ES · Greeting</span>
+            <span class="q">"Good morning, how are you feeling today?"</span>
+          </button>
+          <button class="scenario-btn" data-idx="3" type="button">
+            <span class="tag" style="color: var(--accent);">ES → EN · Number</span>
+            <span class="q">"Empezó hace 3 días y tomé 2 pastillas."</span>
+          </button>
+        </div>
+
+        <form class="custom-form" id="custom-form">
+          <select id="custom-lang" aria-label="Source language">
+            <option value="en">EN → ES</option>
+            <option value="es">ES → EN</option>
+          </select>
+          <input id="custom-text" type="text" placeholder="Type a phrase to preview layout…" />
+          <button class="btn-primary" type="submit" style="padding: 10px 16px; font-size: 13px;">Simulate</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="roadmap">
+      <div class="phase-box done">
+        <div class="p-title">Phase 1 · Done</div>
+        <div class="p-desc">Translator, simulator &amp; tests</div>
+      </div>
+      <div class="phase-box done">
+        <div class="p-title">Phase 2 · Active</div>
+        <div class="p-desc">/twiml, /ws, ngrok &amp; preview</div>
+      </div>
+      <div class="phase-box">
+        <div class="p-title">Phase 3 · Next</div>
+        <div class="p-desc">Interrupts, silence &amp; commands</div>
+      </div>
+      <div class="phase-box">
+        <div class="p-title">Phase 4</div>
+        <div class="p-desc">Cloud Run &amp; Twilio JS SDK</div>
+      </div>
+      <div class="phase-box">
+        <div class="p-title">Phase 5</div>
+        <div class="p-desc">README, diagram &amp; Devpost</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const SCENARIOS = [
+      {
+        src: "en",
+        tgt: "es",
+        input: "Take 500 mg of amoxicillin twice a day.",
+        output: "Tome 500 mg de amoxicilina dos veces al día. Repito: 500 mg, dos veces al día. ¿Es correcto?",
+        confirm: true,
+        ttft: 185,
+        total: 420
+      },
+      {
+        src: "es",
+        tgt: "en",
+        input: "Soy alérgico a la penicilina.",
+        output: "I am allergic to penicillin. Repeating: allergy to penicillin. Is that correct?",
+        confirm: true,
+        ttft: 162,
+        total: 390
+      },
+      {
+        src: "en",
+        tgt: "es",
+        input: "Good morning, how are you feeling today?",
+        output: "Buenos días, ¿cómo se siente hoy?",
+        confirm: false,
+        ttft: 140,
+        total: 295
+      },
+      {
+        src: "es",
+        tgt: "en",
+        input: "Empezó hace 3 días y tomé 2 pastillas.",
+        output: "It started 3 days ago and I took 2 pills. Repeating: 3 days and 2 pills. Is that correct?",
+        confirm: true,
+        ttft: 174,
+        total: 410
+      }
+    ];
+
+    let inCall = false;
+    let slowMode = false;
+    let seconds = 0;
+    let timerId = null;
+    let waveId = null;
+    let streamId = null;
+    let lastTurn = null;
+
+    const callBtn = document.getElementById("call-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const themeBtn = document.getElementById("theme-btn");
+    const timerEl = document.getElementById("timer");
+    const chipEn = document.getElementById("chip-en");
+    const chipEs = document.getElementById("chip-es");
+    const waveBars = Array.from(document.querySelectorAll("#wave span"));
+    const speakerStatus = document.getElementById("speaker-status");
+    const speedBadge = document.getElementById("speed-badge");
+    const feed = document.getElementById("feed");
+    const mTtft = document.getElementById("m-ttft");
+    const mTotal = document.getElementById("m-total");
+    const mConfirm = document.getElementById("m-confirm");
+    const backendBadge = document.getElementById("backend-badge");
+    const healthLabel = document.getElementById("health-label");
+
+    // Check live FastAPI backend if served via uvicorn
+    fetch("/healthz")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data && data.status === "ok") {
+          backendBadge.textContent = `Server OK · ${data.active_calls}/${data.max_concurrent_calls} calls`;
+          healthLabel.textContent = "Server Connected (UI Mock)";
+        } else {
+          backendBadge.textContent = "Standalone Preview";
+        }
+      })
+      .catch(() => {
+        backendBadge.textContent = "Standalone Preview";
+      });
+
+    themeBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme");
+      if (cur === "dark") root.setAttribute("data-theme", "light");
+      else if (cur === "light") root.setAttribute("data-theme", "dark");
+      else {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        root.setAttribute("data-theme", prefersDark ? "light" : "dark");
+      }
+    });
+
+    function fmtTime(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function setActiveChip(lang) {
+      chipEn.className = "lang-chip" + (lang === "en" ? " active-en" : "");
+      chipEs.className = "lang-chip" + (lang === "es" ? " active-es" : "");
+    }
+
+    function animateWave(active, lang) {
+      if (waveId) { clearInterval(waveId); waveId = null; }
+      if (!active) {
+        waveBars.forEach((b, i) => {
+          b.style.height = [12, 20, 30, 16, 34, 22, 12][i] + "px";
+          b.style.background = "var(--muted)";
+          b.style.opacity = "0.55";
+        });
+        return;
+      }
+      const color = lang === "es" ? "var(--accent)" : "var(--primary)";
+      waveId = setInterval(() => {
+        waveBars.forEach((b) => {
+          b.style.height = (8 + Math.floor(Math.random() * 32)) + "px";
+          b.style.background = color;
+          b.style.opacity = "0.95";
+        });
+      }, 130);
+    }
+
+    function removeEmpty() {
+      const empty = feed.querySelector(".empty-state");
+      if (empty) empty.remove();
+    }
+
+    function addNotice(title, text) {
+      removeEmpty();
+      const div = document.createElement("div");
+      div.className = "turn";
+      div.innerHTML = `<div class="turn-top"><strong></strong></div><div class="turn-orig"></div>`;
+      div.querySelector("strong").textContent = title;
+      div.querySelector(".turn-orig").textContent = text;
+      feed.appendChild(div);
+    }
+
+    function streamTurn(item) {
+      if (streamId) { clearInterval(streamId); streamId = null; }
+      removeEmpty();
+      lastTurn = item;
+      setActiveChip(item.src);
+      animateWave(true, item.src);
+      speakerStatus.textContent = `Translating ${item.src.toUpperCase()} → ${item.tgt.toUpperCase()}${slowMode ? " (slow mode)" : ""}…`;
+
+      const card = document.createElement("div");
+      card.className = "turn";
+      const langCls = item.tgt === "es" ? "badge badge-es" : "badge badge-en";
+      const confHtml = item.confirm
+        ? `<span class="badge badge-confirm">Read-back confirm</span>`
+        : `<span class="badge">Standard</span>`;
+      card.innerHTML = `
+        <div class="turn-top">
+          <span class="${langCls}">${item.src.toUpperCase()} → ${item.tgt.toUpperCase()}</span>
+          ${confHtml}
+        </div>
+        <div class="turn-orig"></div>
+        <div class="turn-out"></div>
+      `;
+      card.querySelector(".turn-orig").textContent = `Speaker: "${item.input}"`;
+      const outEl = card.querySelector(".turn-out");
+      feed.appendChild(card);
+
+      const words = item.output.split(" ");
+      let i = 0;
+      streamId = setInterval(() => {
+        if (i >= words.length) {
+          clearInterval(streamId);
+          streamId = null;
+          setActiveChip(item.tgt);
+          animateWave(false);
+          speakerStatus.textContent = `Spoken in ${item.tgt.toUpperCase()} · ready for next turn.`;
+          mTtft.textContent = `${item.ttft}ms`;
+          mTotal.textContent = `${item.total}ms`;
+          mConfirm.textContent = item.confirm ? "YES" : "NO";
+          return;
+        }
+        outEl.textContent += (i === 0 ? "" : " ") + words[i++];
+      }, slowMode ? 90 : 45);
+    }
+
+    callBtn.addEventListener("click", () => {
+      inCall = !inCall;
+      if (inCall) {
+        callBtn.textContent = "End Demo Call";
+        callBtn.className = "btn-danger";
+        seconds = 0;
+        timerEl.textContent = "00:00";
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+          seconds += 1;
+          timerEl.textContent = fmtTime(seconds);
+        }, 1000);
+        addNotice(
+          "Bilingual Welcome Greeting",
+          "Hello. I am an AI interpreter, not a certified medical interpreter. Press 1 to repeat, or 2 for slower. · Hola. Soy un intérprete de IA, no un intérprete médico certificado."
+        );
+        speakerStatus.textContent = "Listening on speakerphone (EN / ES auto-detect).";
+      } else {
+        callBtn.textContent = "Start Demo Call";
+        callBtn.className = "btn-primary";
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        animateWave(false);
+        setActiveChip(null);
+        speakerStatus.textContent = "Call ended. In-memory buffer cleared.";
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (streamId) { clearInterval(streamId); streamId = null; }
+      feed.innerHTML = `<div class="empty-state">Click a pharmacy or hospital scenario below to preview streaming EN ↔ ES translation and read-back confirmations.</div>`;
+      lastTurn = null;
+      mTtft.textContent = "—";
+      mTotal.textContent = "—";
+      mConfirm.textContent = "—";
+      animateWave(false);
+      setActiveChip(null);
+    });
+
+    document.getElementById("btn-repeat").addEventListener("click", () => {
+      if (!lastTurn) {
+        addNotice("DTMF 1 · Repeat", "There is nothing to repeat yet. · No hay nada que repetir todavía.");
+        return;
+      }
+      addNotice(`DTMF 1 · Repeating (${lastTurn.tgt.toUpperCase()})`, lastTurn.output);
+    });
+
+    document.getElementById("btn-slower").addEventListener("click", () => {
+      slowMode = true;
+      speedBadge.textContent = "Speed: Slower";
+      addNotice("DTMF 2 · Slower Mode", "Okay, I will speak more slowly. · De acuerdo, hablaré más despacio.");
+    });
+
+    document.getElementById("btn-normal").addEventListener("click", () => {
+      slowMode = false;
+      speedBadge.textContent = "Speed: Normal";
+      addNotice("Speed · Normal", "Okay, returning to normal speed. · De acuerdo, vuelvo a velocidad normal.");
+    });
+
+    document.querySelectorAll(".scenario-btn").forEach((btn) => {
+      btn.addEventListener("click", () => streamTurn(SCENARIOS[Number(btn.dataset.idx)]));
+    });
+
+    document.getElementById("custom-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("custom-text");
+      const src = document.getElementById("custom-lang").value;
+      const text = input.value.trim();
+      if (!text) return;
+      const tgt = src === "en" ? "es" : "en";
+      const confirm = /\d|\b(mg|mcg|ml|pill|tablet|allergy|allergic|alergia|alérgico|pastilla|dosis)\b/i.test(text);
+      streamTurn({
+        src,
+        tgt,
+        input: text,
+        output: src === "en"
+          ? `[Vista previa simulada en ES] "${text}"${confirm ? " ¿Es correcto?" : ""}`
+          : `[Simulated EN preview] "${text}"${confirm ? " Is that correct?" : ""}`,
+        confirm,
+        ttft: 165,
+        total: 350
+      });
+      input.value = "";
+    });
+  </script>
+</body>
+</html>

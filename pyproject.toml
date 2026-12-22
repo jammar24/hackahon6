@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medrelay"
+version = "0.1.0"
+description = "Real-time Spanish <-> English AI phone interpreter for pharmacy and hospital conversations"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live: calls the real Gemini API (requires GEMINI_API_KEY); skipped by default",
+]
+addopts = "-m 'not live'"
